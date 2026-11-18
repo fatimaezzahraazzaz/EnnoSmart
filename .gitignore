@@ -233,6 +233,11 @@ modules/llm_gateway/
 /_visual_filter_hotfix/
 .codex_tmp/
 .ennosmart_patch_backups/
+/.ennosmart-local/
+
+# Independent EnnoScholar V66 regression suite.
+!/tests/ennoscholar_v66/
+!/tests/ennoscholar_v66/test_*.py
 
 # Archives de travail et paquets de déploiement locaux.
 /ennodiagnostic_patch_backups/

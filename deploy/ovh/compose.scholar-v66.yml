@@ -1,0 +1,36 @@
+services:
+  api:
+    image: ennosmart-scholar-v66:1.4.5
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      args:
+        BASE_IMAGE: ${BACKEND_BASE_IMAGE:?Select the active EnnoSmart backend image}
+    env_file: runtime.env
+    environment:
+      PGOPTIONS: "-c default_transaction_read_only=on"
+      DB_POOL_SIZE: "5"
+      DB_MAX_OVERFLOW: "3"
+      ENNOSCHOLAR_V66_DATA_DIR: /var/lib/scholar-v66
+    ports: ["127.0.0.1:8006:8000"]
+    volumes: ["scholar_data:/var/lib/scholar-v66"]
+    networks: [ennosmart]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=4).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+
+  frontend:
+    image: ennosmart-frontend:scholar-v66-1.4.5-ui1
+    ports: ["127.0.0.1:3006:3000"]
+    restart: unless-stopped
+
+networks:
+  ennosmart:
+    external: true
+    name: ennosmart_default
+
+volumes:
+  scholar_data:

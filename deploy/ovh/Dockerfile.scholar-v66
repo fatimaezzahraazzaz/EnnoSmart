@@ -1,0 +1,14 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+WORKDIR /opt/ennosmart/backend_api
+ENV PYTHONPATH=/opt/ennosmart:/opt/ennosmart/backend_api
+USER root
+RUN install -d -m 0750 -o ennosmart -g ennosmart /var/lib/scholar-v66
+USER ennosmart
+COPY agents/EnnoScholarV66/ /opt/ennosmart/agents/EnnoScholarV66/
+COPY agents/EnnoDiagnostic/V2/ennodiagnostic_v2/express.py /opt/ennosmart/agents/EnnoDiagnostic/V2/ennodiagnostic_v2/express.py
+COPY backend_api/routers/scholar_v66.py /opt/ennosmart/backend_api/routers/
+COPY backend_api/services/scholar_v66_diag.py /opt/ennosmart/backend_api/services/
+COPY backend_api/scholar_v66_main.py /opt/ennosmart/backend_api/
+ENTRYPOINT []
+CMD ["python", "-m", "uvicorn", "scholar_v66_main:app", "--host", "0.0.0.0", "--port", "8000"]
