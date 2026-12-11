@@ -116,6 +116,11 @@ const EnnoScholarV4Chat = dynamic(
   { ssr: false, loading: agentPageLoading },
 )
 
+const EnnoScholarV66Chat = dynamic(
+  () => import("@/components/ennosmart/ennoscholar-v66-chat"),
+  { ssr: false, loading: agentPageLoading },
+)
+
 const EnnoScholarV31Chat = dynamic(
   () => import("@/components/ennosmart/ennoscholar-v31-chat"),
   { ssr: false, loading: agentPageLoading },
@@ -157,6 +162,7 @@ export type AppPage =
   | "scholar-v3"
   | "scholar-v3-1"
   | "scholar-v4"
+  | "scholar-v66"
   | "improvement"
   | "improvement-v2"
   | "profile"
@@ -207,7 +213,7 @@ const baseNavItems = [
   },
   {
     id: "scholar" as AppPage,
-    label: "EnnoScholar",
+    label: "EnnoScholar historique",
     icon: BookOpen,
   },
   {
@@ -226,8 +232,8 @@ const baseNavItems = [
     icon: BookOpen,
   },
   {
-    id: "scholar-v4" as AppPage,
-    label: "EnnoScholar V4",
+    id: "scholar-v66" as AppPage,
+    label: "EnnoScholar",
     icon: BookOpen,
   },
   {
@@ -374,6 +380,7 @@ const pageDescriptions:
       "Assistant de recherche scientifique conversationnel",
 
     "scholar-v4": "Votre recherche scientifique, en conversation",
+    "scholar-v66": "Assistant scientifique et rédaction CIR",
     "scholar-v3-1": "Recherche scientifique, comparaisons et preuves traçables",
     "scholar-v3":
       "Recherche scientifique, analyse et comparaison des publications",
@@ -479,6 +486,8 @@ export default function AppShell({
     setCurrentProject,
   ] =
     useState<ProjectRead | null>(null)
+
+  const [scholarEntryProject, setScholarEntryProject] = useState<number | null>(null)
 
 
   const [
@@ -622,7 +631,7 @@ export default function AppShell({
               "scholar-v2",
               "scholar-v3",
               "scholar-v3-1",
-            "scholar-v4",
+              "scholar-v66",
               "improvement",
               "improvement-v2",
             ]),
@@ -657,7 +666,7 @@ export default function AppShell({
               "scholar-v2",
               "scholar-v3",
               "scholar-v3-1",
-            "scholar-v4",
+              "scholar-v66",
               "improvement",
               "improvement-v2",
             ]),
@@ -682,7 +691,7 @@ export default function AppShell({
             "scholar-v2",
             "scholar-v3",
             "scholar-v3-1",
-            "scholar-v4",
+            "scholar-v66",
             "improvement",
             "improvement-v2",
           ]),
@@ -957,6 +966,8 @@ export default function AppShell({
 
       case "scholar-v4":
         return <EnnoScholarV4Chat userId={user.id} onOpenAppMenu={() => setSidebarOpen(true)} />
+      case "scholar-v66":
+        return <EnnoScholarV66Chat userId={user.id} showBudget={user.role === "superadmin"} initialProjectId={scholarEntryProject} onProjectContextOpened={() => setScholarEntryProject(null)} />
       case "scholar-v3-1":
         return <EnnoScholarV31Chat userId={user.id} />
       case "scholar-v3":
@@ -1384,7 +1395,7 @@ export default function AppShell({
 
                             )}
 
-                            {!collapsed && item.id === "improvement-v2" && (
+                            {!collapsed && (item.id === "scholar-v66" || item.id === "improvement-v2") && (
                               <span className="shrink-0 rounded-full bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand">Nouveau</span>
                             )}
 
@@ -1722,7 +1733,7 @@ export default function AppShell({
     "Ennoma"
 
   const scholarV4Fullscreen = activePage === "scholar-v4"
-  const chatViewport = activePage === "improvement-v2"
+  const chatViewport = activePage === "scholar-v66" || activePage === "improvement-v2"
 
 
   const projectLabel =

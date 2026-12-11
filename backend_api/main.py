@@ -53,6 +53,7 @@ from routers import scholar_v2
 from routers import scholar_v3
 from routers import scholar_v31
 from routers import scholar_v4
+from routers import scholar_v66
 from routers import cir_final_consultant
 from routers import cir_memory
 from routers import improvement
@@ -119,6 +120,7 @@ def create_app() -> FastAPI:
     app.include_router(scholar_v3.router)
     app.include_router(scholar_v31.router)
     app.include_router(scholar_v4.router)
+    app.include_router(scholar_v66.router)
 
     app.include_router(cir_final_consultant.router)
     app.include_router(cir_memory.router)
