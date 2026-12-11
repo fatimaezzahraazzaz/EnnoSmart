@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from agents.EnnoScholarV66.memory import Busy, NotFound
 from agents.EnnoScholarV66 import __version__
 from agents.EnnoScholarV66.service import ATTACHMENT_LIMIT, get_service
-from core.deps import get_current_user, get_db
+from core.deps import get_current_user, get_db, require_superadmin
 from sqlalchemy.orm import Session
 from services.scholar_v66_diag import diagnostic_profile, project_choices
 from agents.EnnoScholarV66.project import import_profile
@@ -92,6 +92,40 @@ def create(payload: Create, user=Depends(get_current_user)):
             raise ValueError("Contexte initial trop volumineux.")
         return get_service().create(int(user.id), payload.title, payload.context)
     return invoke(action)
+
+
+@router.get("/admin/usage")
+def usage(db: Session = Depends(get_db), _=Depends(require_superadmin)):
+    """Super admin dashboard: who used EnnoScholar, when, and at what estimated cost. No content is read."""
+    import json
+    import sqlite3
+
+    from db.models import User
+
+    def action():
+        path = get_service().memory.path
+        db_file = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        db_file.row_factory = sqlite3.Row
+        try:
+            sessions = db_file.execute("SELECT id, owner, title, context, created, updated FROM sessions "
+                                       "ORDER BY updated DESC LIMIT 500").fetchall()
+            runs = db_file.execute("SELECT session, status, data, created FROM runs ORDER BY created").fetchall()
+        finally:
+            db_file.close()
+        answers = {}
+        for run in runs:
+            cost = (json.loads(run["data"] or "{}").get("usage") or {}).get("estimated_cost_usd", 0) or 0
+            answers.setdefault(run["session"], []).append(
+                {"at": run["created"], "status": run["status"], "cost_usd": round(cost, 6)})
+        return [{"id": s["id"], "owner": s["owner"], "title": s["title"], "created": s["created"],
+                 "updated": s["updated"], "mode": json.loads(s["context"] or "{}").get("mode") or "libre",
+                 "runs": answers.get(s["id"], [])} for s in sessions]
+
+    conversations = invoke(action)
+    ids = {c["owner"] for c in conversations}
+    users = {u.id: {"id": u.id, "full_name": u.full_name, "email": u.email}
+             for u in (db.query(User).filter(User.id.in_(ids)).all() if ids else [])}
+    return {"agent": "ennoscholar", "conversations": [{**c, "user": users.get(c["owner"])} for c in conversations]}
 
 
 @router.get("/sessions")

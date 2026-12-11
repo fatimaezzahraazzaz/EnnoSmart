@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import AgentUsagePanel from "@/components/ennosmart/agent-usage-panel"
 import {
   ArrowRight,
   BookOpen,
@@ -919,6 +920,9 @@ export default function DashboardPage({
           theme="indigo"
         />
       </section>
+
+      {/* Super admin : qui utilise EnnoScholar et EnnoAmélioration, et quand. */}
+      {user.role === "superadmin" && <AgentUsagePanel />}
 
       {/* ================================================================== */}
       {/* Parcours informatif - NON CLIQUABLE                                */}

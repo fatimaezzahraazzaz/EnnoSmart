@@ -318,3 +318,46 @@ def test_artifact_versions_restore_and_exact_export_api(tmp_path, monkeypatch):
             assert client.post(prefix + "/artifact/restore", json={"version_id": original["id"]}).status_code == 404
     finally:
         service.close()
+
+
+def test_super_admin_usage_lists_who_used_ennoscholar_when_and_the_cost_but_no_content(tmp_path, monkeypatch):
+    model = SimpleNamespace(responses=SimpleNamespace(create=lambda **_: {
+        "status": "completed", "usage": {"input_tokens": 100, "output_tokens": 20},
+        "output": [{"type": "message", "content": [{"type": "output_text", "text": "Réponse confidentielle."}]}]}))
+    service = Service(Config(data_dir=tmp_path, web_enabled=False), client=model)
+    monkeypatch.setattr(routes, "get_service", lambda: service)
+
+    class Users:
+        def query(self, *_):
+            return self
+
+        def filter(self, *_):
+            return self
+
+        def all(self):
+            return [SimpleNamespace(id=1, full_name="Alice Martin", email="alice@example.test")]
+
+    app = FastAPI()
+    app.include_router(routes.router)
+    role = {"value": "consultant"}
+    app.dependency_overrides[routes.get_current_user] = lambda: SimpleNamespace(id=1, role=role["value"])
+    app.dependency_overrides[routes.get_db] = lambda: Users()
+    try:
+        with TestClient(app) as client:
+            sid = client.post("/scholar-v66/sessions", json={"context": {"topic": "test"}}).json()["id"]
+            rid = client.post(f"/scholar-v66/sessions/{sid}/messages", json={"message": "Question secrète ?"}).json()["id"]
+            for _ in range(300):
+                if client.get(f"/scholar-v66/runs/{rid}").json()["status"] not in {"queued", "running"}:
+                    break
+                time.sleep(.05)
+            assert client.get("/scholar-v66/admin/usage").status_code == 403
+            role["value"] = "superadmin"
+            data = client.get("/scholar-v66/admin/usage").json()
+            assert data["agent"] == "ennoscholar"
+            [conversation] = data["conversations"]
+            assert conversation["user"]["full_name"] == "Alice Martin" and conversation["mode"] == "libre"
+            [answer] = conversation["runs"]
+            assert answer["status"] == "completed" and answer["cost_usd"] >= 0 and answer["at"] > 0
+            assert "secrète" not in json.dumps(data) and "confidentielle" not in json.dumps(data)
+    finally:
+        service.close()
