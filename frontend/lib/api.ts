@@ -399,10 +399,11 @@ async function renewAccessToken(): Promise<string | null> {
   }
 }
 
-async function apiRequest<T>(
+export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
-  requireAuth = true
+  requireAuth = true,
+  responseFormat: "json" | "blob" = "json"
 ): Promise<T> {
   const headers = new Headers(options.headers)
 
@@ -436,6 +437,8 @@ async function apiRequest<T>(
       })
     }
   }
+
+  if (response.ok && responseFormat === "blob") return await response.blob() as T
 
   let data: any = null
 
